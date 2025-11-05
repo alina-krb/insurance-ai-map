@@ -21,7 +21,7 @@ export async function loadVendors(): Promise<Vendor[]> {
         );
         resolve(vendors);
       },
-      error: (error) => {
+      error: (error: Error) => {
         reject(error);
       },
     });
