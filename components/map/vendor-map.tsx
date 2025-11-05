@@ -130,9 +130,9 @@ export default function VendorMap({ vendors }: VendorMapProps) {
                 {/* Details */}
                 <div className="space-y-2 text-sm">
                   <div className="flex items-start">
-                    <span className="font-semibold min-w-[80px]">Location:</span>
+                    <span className="font-semibold min-w-[80px]">Address:</span>
                     <span className="text-gray-700">
-                      {vendor.hq_city}, {vendor.hq_country}
+                      {vendor.hq_address || `${vendor.hq_city}, ${vendor.hq_country}`}
                     </span>
                   </div>
                   {vendor.tier_target && (

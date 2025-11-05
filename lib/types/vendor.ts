@@ -4,6 +4,7 @@ export type Vendor = {
   website: string;
   segment: string;
   hq_city: string;
+  hq_address: string;
   hq_country: string;
   data_residency: string;
   deployment: string;
