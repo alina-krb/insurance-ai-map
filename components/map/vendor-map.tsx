@@ -61,12 +61,65 @@ interface VendorMapProps {
   vendors: Vendor[];
 }
 
+// Generate consistent jitter based on vendor ID to prevent overlap
+function generateJitter(vendorId: string, index: number, total: number): [number, number] {
+  if (total === 1) return [0, 0];
+
+  // Create a simple hash from the vendor ID for consistency
+  let hash = 0;
+  for (let i = 0; i < vendorId.length; i++) {
+    hash = ((hash << 5) - hash) + vendorId.charCodeAt(i);
+    hash = hash & hash;
+  }
+
+  // Use the hash and index to create a circular spread pattern
+  const angle = (index / total) * 2 * Math.PI + (hash % 100) / 100;
+  const radius = 0.015; // ~1.5km offset
+
+  return [
+    Math.cos(angle) * radius,
+    Math.sin(angle) * radius
+  ];
+}
+
+// Group vendors by coordinates and apply jitter
+function applyJitterToVendors(vendors: Vendor[]): Array<Vendor & { jitteredLat: number; jitteredLng: number }> {
+  // Group vendors by their coordinates (rounded to avoid floating point issues)
+  const coordGroups = new Map<string, Vendor[]>();
+
+  vendors.forEach(vendor => {
+    const coordKey = `${vendor.map_lat.toFixed(4)},${vendor.map_lng.toFixed(4)}`;
+    if (!coordGroups.has(coordKey)) {
+      coordGroups.set(coordKey, []);
+    }
+    coordGroups.get(coordKey)!.push(vendor);
+  });
+
+  // Apply jitter to overlapping markers
+  const jitteredVendors: Array<Vendor & { jitteredLat: number; jitteredLng: number }> = [];
+
+  coordGroups.forEach(group => {
+    group.forEach((vendor, index) => {
+      const [latOffset, lngOffset] = generateJitter(vendor.id, index, group.length);
+      jitteredVendors.push({
+        ...vendor,
+        jitteredLat: vendor.map_lat + latOffset,
+        jitteredLng: vendor.map_lng + lngOffset
+      });
+    });
+  });
+
+  return jitteredVendors;
+}
+
 export default function VendorMap({ vendors }: VendorMapProps) {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  const jitteredVendors = applyJitterToVendors(vendors);
 
   if (!isMounted) {
     return (
@@ -87,12 +140,12 @@ export default function VendorMap({ vendors }: VendorMapProps) {
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {vendors.map((vendor) => {
+      {jitteredVendors.map((vendor) => {
         const logoUrl = getCompanyLogoUrl(vendor);
         return (
           <Marker
             key={vendor.id}
-            position={[vendor.map_lat, vendor.map_lng]}
+            position={[vendor.jitteredLat, vendor.jitteredLng]}
             icon={createColoredIcon(getSegmentColor(vendor.segment))}
           >
             <Popup maxWidth={300}>
